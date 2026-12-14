@@ -22,5 +22,5 @@ jobs:
         # Annotations are public; job logs need a GitHub login.
         if: failure()
         run: |
-          msg=$(tail -n 40 smoke.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          msg=$(tail -n 60 smoke.log | tr -d "\r" | sed "s/%/%25/g" | tr "\n" "~")
           echo "::error title=smoke test::${msg}"
