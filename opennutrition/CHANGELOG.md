@@ -1,6 +1,6 @@
-## 0.3.3
+## 0.3.3.1
 
-- openNutrition 0.3.3 ([what's new](https://github.com/DuarteSantos8/openNutrition/releases/tag/v0.3.3)).
+- Add-on only: tidied this changelog. Also the first test that Home Assistant installs a new add-on version by itself.
 
 ## 0.3.3
 
