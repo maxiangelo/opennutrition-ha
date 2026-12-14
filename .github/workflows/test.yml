@@ -15,4 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and run the add-on
-        run: sh tools/smoke.sh
+        run: |
+          set -o pipefail
+          sh tools/smoke.sh 2>&1 | tee smoke.log
+      - name: Show why it failed
+        # Annotations are public; job logs need a GitHub login.
+        if: failure()
+        run: |
+          msg=$(tail -n 40 smoke.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=smoke test::${msg}"
