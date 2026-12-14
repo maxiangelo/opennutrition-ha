@@ -2,7 +2,7 @@
 # Builds the add-on for this machine's arch and checks it really serves openNutrition:
 # PostgreSQL starts, migrations run, /api/v1/health answers 200, a restart keeps the data,
 # and a stop is clean. Used by CI on every push and by the upstream sync before it commits.
-set -eu
+set -eux
 cd "$(dirname "$0")/../opennutrition"
 img=opennutrition-addon-test
 data=$(mktemp -d)
