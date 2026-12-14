@@ -30,6 +30,6 @@ down() {
 }
 
 up; down
-test -s "$data/postgres/PG_VERSION"
+sudo test -s "$data/postgres/PG_VERSION" || { echo "no database in /data/postgres" >&2; exit 1; }
 up; down   # second start: existing database and role are reused
 echo "smoke test passed"
