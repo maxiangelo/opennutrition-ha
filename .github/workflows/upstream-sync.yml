@@ -7,6 +7,10 @@ name: Upstream sync
 # GitHub turns schedules off after 60 days without any commit here: re-enable under Actions then.
 
 on:
+  # Also right after any push to main, so a change here is followed up at once. The workflow's own
+  # commit is pushed with GITHUB_TOKEN, which starts no new run.
+  push:
+    branches: [main]
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:

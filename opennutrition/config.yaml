@@ -1,7 +1,7 @@
 name: openNutrition
 # Set to the upstream openNutrition version by the Upstream sync workflow. A fix of this add-on
 # alone adds a fourth part (0.3.3.1), so the next upstream release (0.3.4) still sorts higher.
-version: "0.3.3"
+version: "0.3.2"
 slug: opennutrition
 description: Self-hosted food, supplement and body-weight tracker, sister app of openGym. Runs its own PostgreSQL.
 url: https://github.com/maxiangelo/opennutrition-ha
