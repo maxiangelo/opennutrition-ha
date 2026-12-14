@@ -2,7 +2,7 @@
 # The official app image plus PostgreSQL in the same container, so one add-on is the whole server.
 # The Upstream sync workflow moves the tag in the FROM line (and config.yaml's version) on each
 # upstream release. shortcut: pinned by tag, not digest; pin the digest if upstream ever retags.
-FROM ghcr.io/duartesantos8/opennutrition:0.3.2
+FROM ghcr.io/duartesantos8/opennutrition:0.3.3
 
 USER root
 
