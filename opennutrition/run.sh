@@ -9,6 +9,10 @@ SOCK=/run/postgresql
 OPTIONS=/data/options.json
 
 as() { u=$1; shift; setpriv --reuid="$u" --regid="$u" --init-groups "$@"; }
+# For servers started with &: setpriv execs, so $! is the server itself (a backgrounded
+# shell function would make $! a subshell that never passes signals on).
+SETPRIV_PG="setpriv --reuid=postgres --regid=postgres --init-groups"
+SETPRIV_APP="setpriv --reuid=app --regid=app --init-groups"
 opt() { node -e 'const o=require(process.argv[1]);const v=o[process.argv[2]];process.stdout.write(v==null?"":String(v))' "$OPTIONS" "$1"; }
 log() { echo "[opennutrition] $*"; }
 
@@ -31,7 +35,7 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
     --auth-local=peer --auth-host=scram-sha-256 >/dev/null
 fi
 
-as postgres "$PG_BIN/postgres" -D "$PGDATA" -c listen_addresses=127.0.0.1 \
+$SETPRIV_PG "$PG_BIN/postgres" -D "$PGDATA" -c listen_addresses=127.0.0.1 \
   -c unix_socket_directories="$SOCK" -c shared_buffers=64MB &
 PG=$!
 APP=
@@ -70,7 +74,7 @@ OPENGYM_URL=$(opt opengym_url)
 log "starting openNutrition at $APP_URL"
 
 cd /app
-as app env \
+$SETPRIV_APP env \
   DATABASE_URL="postgres://opennutrition:${DB_PASSWORD}@127.0.0.1:5432/opennutrition" \
   APP_URL="$APP_URL" \
   REGISTRATION_OPEN="${REGISTRATION_OPEN:-true}" \
