@@ -35,10 +35,17 @@ as postgres "$PG_BIN/postgres" -D "$PGDATA" -c listen_addresses=127.0.0.1 \
   -c unix_socket_directories="$SOCK" -c shared_buffers=64MB &
 PG=$!
 APP=
+# Waits up to $2 seconds for pid $1 to end; true if it did.
+gone() { n=0; while kill -0 "$1" 2>/dev/null; do n=$((n + 1)); [ "$n" -le "$(($2 * 5))" ] || return 1; sleep 0.2; done; }
 stop() {
-  [ -z "$APP" ] || { kill -TERM "$APP" 2>/dev/null || true; wait "$APP" 2>/dev/null || true; }
+  log "stopping"
+  if [ -n "$APP" ]; then
+    kill -TERM "$APP" 2>/dev/null || true
+    gone "$APP" 20 || { log "openNutrition did not stop in 20 s, killing it"; kill -KILL "$APP" 2>/dev/null || true; }
+  fi
   kill -INT "$PG" 2>/dev/null || true
-  wait "$PG" 2>/dev/null || true
+  gone "$PG" 25 || log "PostgreSQL still stopping"
+  log "stopped"
   exit 0
 }
 trap stop TERM INT
