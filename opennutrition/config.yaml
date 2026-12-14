@@ -1,0 +1,37 @@
+name: openNutrition
+# Set to the upstream openNutrition version by the Upstream sync workflow. A fix of this add-on
+# alone adds a fourth part (0.3.3.1), so the next upstream release (0.3.4) still sorts higher.
+version: "0.3.3"
+slug: opennutrition
+description: Self-hosted food, supplement and body-weight tracker, sister app of openGym. Runs its own PostgreSQL.
+url: https://github.com/maxiangelo/opennutrition-ha
+# No `image:`: the Supervisor builds the Dockerfile on the device, on top of the official image.
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+# No ingress: openNutrition sends X-Frame-Options: DENY and cannot run under a sub-path,
+# so it cannot live in the Home Assistant sidebar. It is reached on its own port.
+ports:
+  3000/tcp: 3010
+ports_description:
+  3000/tcp: openNutrition (web app and the server address for the phone apps)
+webui: http://[HOST]:[PORT:3000]/
+# PostgreSQL keeps writing while it runs, so a backup stops the add-on for a moment instead of
+# copying a half-written database.
+backup: cold
+timeout: 60
+options:
+  app_url: ""
+  registration_open: true
+  opengym_url: ""
+schema:
+  # The address people open, e.g. http://192.168.178.142:3010 or https://nutrition.example.com.
+  # Passkeys are bound to it. Blank = http://homeassistant.local:3010.
+  app_url: "str?"
+  # false = new accounts need an invite code (the first account is always allowed).
+  registration_open: bool
+  # Your openGym address, suggested when linking openGym in openNutrition.
+  opengym_url: "str?"

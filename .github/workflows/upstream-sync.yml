@@ -1,0 +1,74 @@
+name: Upstream sync
+
+# Hourly: if openNutrition has a newer release whose image exists for both archs, move the add-on
+# to it, prove it starts (tools/smoke.sh) and commit to main. Home Assistant then offers the
+# update and, with auto-update on, installs it. A failed check leaves main alone; GitHub emails
+# the repository owner about the failed run.
+# GitHub turns schedules off after 60 days without any commit here: re-enable under Actions then.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for a new release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          latest=$(gh api repos/DuarteSantos8/openNutrition/releases/latest --jq .tag_name)
+          version=${latest#v}
+          current=$(sed -n 's|^FROM ghcr.io/duartesantos8/opennutrition:\([^ @]*\).*|\1|p' opennutrition/Dockerfile)
+          echo "upstream $version, add-on $current"
+          if [ "$version" = "$current" ]; then echo "new=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Never move backwards (a pulled release) and only take plain X.Y.Z versions.
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "skip: $version is not X.Y.Z"; echo "new=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          if [ "$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -n1)" != "$version" ]; then
+            echo "skip: $version is older than $current"; echo "new=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          archs=$(docker manifest inspect "ghcr.io/duartesantos8/opennutrition:$version" | jq -r '.manifests[].platform.architecture' | sort -u | tr '\n' ' ')
+          case "$archs" in *amd64*arm64*|*arm64*amd64*) ;; *) echo "image $version not ready for both archs yet ($archs), next hour"; echo "new=false" >> "$GITHUB_OUTPUT"; exit 0 ;; esac
+          echo "new=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Move the add-on to it
+        if: steps.check.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -eu
+          sed -i "s|^FROM ghcr.io/duartesantos8/opennutrition:[^ ]*|FROM ghcr.io/duartesantos8/opennutrition:${VERSION}|" opennutrition/Dockerfile
+          sed -i "s|^version: \".*\"|version: \"${VERSION}\"|" opennutrition/config.yaml
+          { echo "## ${VERSION}"; echo; echo "- openNutrition ${VERSION} ([what's new](https://github.com/DuarteSantos8/openNutrition/releases/tag/v${VERSION}))."; echo; cat opennutrition/CHANGELOG.md; } > /tmp/cl && mv /tmp/cl opennutrition/CHANGELOG.md
+          git diff --stat
+
+      - name: Prove it starts
+        if: steps.check.outputs.new == 'true'
+        run: sh tools/smoke.sh
+
+      - name: Commit to main
+        if: steps.check.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add opennutrition/Dockerfile opennutrition/config.yaml opennutrition/CHANGELOG.md
+          git commit -m "openNutrition ${VERSION}"
+          git push origin HEAD:main
