@@ -12,6 +12,8 @@ as() { u=$1; shift; setpriv --reuid="$u" --regid="$u" --init-groups "$@"; }
 opt() { node -e 'const o=require(process.argv[1]);const v=o[process.argv[2]];process.stdout.write(v==null?"":String(v))' "$OPTIONS" "$1"; }
 log() { echo "[opennutrition] $*"; }
 
+# PostgreSQL and the app run as their own users and must be able to pass through /data.
+chmod 0711 /data
 mkdir -p /data/uploads "$SOCK"
 chown app:app /data/uploads
 chown postgres:postgres "$SOCK"
